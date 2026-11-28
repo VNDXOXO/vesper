@@ -1,0 +1,261 @@
+@import 'tailwindcss';
+/**
+ * Obsidian Whisper — Global CSS Design Tokens & Utilities
+ * Designed for Vesper (Windows 11 Ambient HUD & System Tray Architecture)
+ * 
+ * Includes CSS Custom Properties (:root), Tailwind/utility compatibility classes,
+ * Windows 11 Mica & Acrylic glassmorphic layer utilities, and typography.
+ */
+
+:root {
+  /* ==========================================================================
+     Surfaces & Elevation (Mica / Obsidian Dark Scale)
+     ========================================================================== */
+  --color-surface: #111319;
+  --color-surface-dim: #111319;
+  --color-surface-bright: #373940;
+  --color-surface-container-lowest: #0c0e14;
+  --color-surface-container-low: #191b22;
+  --color-surface-container: #1d1f26;
+  --color-surface-container-high: #272a31;
+  --color-surface-container-highest: #32353c;
+
+  /* ==========================================================================
+     Typography & Contrast (On-Surface Text)
+     ========================================================================== */
+  --color-on-surface: #e2e2e9;
+  --color-on-surface-variant: #c4c5d0;
+  --color-on-surface-subtle: #797c8b;
+  --color-inverse-surface: #e2e2e9;
+  --color-inverse-on-surface: #2f3036;
+
+  /* ==========================================================================
+     Primary & Secondary Accents (Indigo Dusk & Violet Aura)
+     ========================================================================== */
+  --color-primary: #bec2ff;
+  --color-primary-dim: #434789;
+  --color-primary-container: #6366f1;
+  --color-on-primary: #101566;
+  --color-on-primary-container: #ffffff;
+  --color-inverse-primary: #45498b;
+
+  --color-secondary: #c6c4dd;
+  --color-secondary-container: #474459;
+  --color-on-secondary: #2f2d41;
+  --color-on-secondary-container: #e3e0fa;
+
+  /* ==========================================================================
+     Tertiary & Ambient Signals (Cyan Telemetry & Dusk Magenta)
+     ========================================================================== */
+  --color-tertiary: #38bdf8;
+  --color-tertiary-container: #0369a1;
+  --color-on-tertiary: #082f49;
+  --color-on-tertiary-container: #e0f2fe;
+
+  --color-quaternary: #c084fc;
+  --color-quaternary-container: #6b21a8;
+
+  /* ==========================================================================
+     Functional & Status Tokens
+     ========================================================================== */
+  --color-success: #34d399;
+  --color-success-container: #064e3b;
+  --color-on-success: #022c22;
+
+  --color-warning: #fbbf24;
+  --color-warning-container: #78350f;
+  --color-on-warning: #451a03;
+
+  --color-error: #ffb4ab;
+  --color-error-container: #93000a;
+  --color-on-error: #690005;
+  --color-on-error-container: #ffdad6;
+
+  /* ==========================================================================
+     Outlines, Borders & Separators
+     ========================================================================== */
+  --color-outline: #8e909a;
+  --color-outline-variant: #44464f;
+  --color-border-subtle: rgba(255, 255, 255, 0.06);
+  --color-border-glass: rgba(255, 255, 255, 0.12);
+  --color-border-accent: rgba(99, 102, 241, 0.35);
+
+  /* ==========================================================================
+     Glassmorphism & Windows Mica Overlays
+     ========================================================================== */
+  --mica-bg: rgba(17, 19, 25, 0.82);
+  --acrylic-bg: rgba(29, 31, 38, 0.72);
+  --hud-glow: radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.18), transparent 70%);
+
+  /* ==========================================================================
+     Typography Stack, Radii, and Transitions
+     ========================================================================== */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI Variable', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, monospace;
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 9999px;
+
+  --shadow-hud: 0 8px 32px 0 rgba(0, 0, 0, 0.45);
+  --shadow-glow-indigo: 0 0 20px -3px rgba(99, 102, 241, 0.45);
+  --shadow-glow-cyan: 0 0 20px -3px rgba(56, 189, 248, 0.45);
+
+  --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-smooth: 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ==========================================================================
+   Base Layer
+   ========================================================================== */
+body {
+  margin: 0;
+  background-color: var(--color-surface);
+  color: var(--color-on-surface);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ==========================================================================
+   Surface Utility Classes
+   ========================================================================== */
+.bg-surface { background-color: var(--color-surface); }
+.bg-surface-dim { background-color: var(--color-surface-dim); }
+.bg-surface-bright { background-color: var(--color-surface-bright); }
+.bg-surface-lowest { background-color: var(--color-surface-container-lowest); }
+.bg-surface-low { background-color: var(--color-surface-container-low); }
+.bg-surface-container { background-color: var(--color-surface-container); }
+.bg-surface-high { background-color: var(--color-surface-container-high); }
+.bg-surface-highest { background-color: var(--color-surface-container-highest); }
+
+/* Windows 11 Mica & Glass Backdrops */
+.bg-mica {
+  background-color: var(--mica-bg);
+  backdrop-filter: blur(28px) saturate(140%);
+  -webkit-backdrop-filter: blur(28px) saturate(140%);
+}
+
+.bg-acrylic {
+  background-color: var(--acrylic-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+/* ==========================================================================
+   Text & Color Utilities
+   ========================================================================== */
+.text-on-surface { color: var(--color-on-surface); }
+.text-on-surface-variant { color: var(--color-on-surface-variant); }
+.text-on-surface-subtle { color: var(--color-on-surface-subtle); }
+
+.text-primary { color: var(--color-primary); }
+.text-primary-container { color: var(--color-primary-container); }
+.text-tertiary { color: var(--color-tertiary); }
+.text-quaternary { color: var(--color-quaternary); }
+
+.text-success { color: var(--color-success); }
+.text-warning { color: var(--color-warning); }
+.text-error { color: var(--color-error); }
+
+/* ==========================================================================
+   Border & Outline Utilities
+   ========================================================================== */
+.border-subtle { border: 1px solid var(--color-border-subtle); }
+.border-glass { border: 1px solid var(--color-border-glass); }
+.border-accent { border: 1px solid var(--color-border-accent); }
+.border-outline-variant { border: 1px solid var(--color-outline-variant); }
+
+/* ==========================================================================
+   Interactive Component Styles
+   ========================================================================== */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background-color: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+  font-weight: 500;
+  font-size: 0.875rem;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: var(--shadow-glow-indigo);
+  transition: all var(--transition-fast);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.btn-primary:hover {
+  background-color: #4f46e5;
+  transform: translateY(-1px);
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background-color: var(--color-surface-container-high);
+  color: var(--color-on-surface);
+  font-weight: 500;
+  font-size: 0.875rem;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-subtle);
+  transition: all var(--transition-fast);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.btn-secondary:hover {
+  background-color: var(--color-surface-container-highest);
+  border-color: var(--color-border-glass);
+}
+
+/* Vault / Sensitive Input Container */
+.vault-input {
+  background-color: var(--color-surface-container-lowest);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  color: var(--color-on-surface);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  padding: 0.625rem 0.875rem;
+  transition: border-color var(--transition-fast);
+}
+
+.vault-input:focus {
+  outline: none;
+  border-color: var(--color-primary-container);
+  box-shadow: 0 0 0 1px var(--color-primary-container);
+}
+
+/* HUD telemetry & status pill */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.25rem 0.625rem;
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface-container-low);
+  border: 1px solid var(--color-border-subtle);
+}
+
+.status-pill.active {
+  color: var(--color-tertiary);
+  border-color: rgba(56, 189, 248, 0.3);
+}
+
+.status-pill.success {
+  color: var(--color-success);
+  border-color: rgba(52, 211, 153, 0.3);
+}
