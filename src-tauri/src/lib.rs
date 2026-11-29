@@ -1,76 +1,107 @@
-mod config;
 mod gemini;
+mod secrets;
 mod selection;
+mod settings;
 mod tray;
 
-use dotenvy::dotenv;
-use std::env;
+
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
 use std::thread;
 use std::time::Duration;
 
 use tauri::{AppHandle, Manager};
 use tauri_plugin_clipboard_manager::ClipboardExt;
-use tauri_plugin_global_shortcut::ShortcutState;
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
+use settings::Settings;
 use tray::State;
 
-// Shared app data. Tauri stores it (app.manage) and gives it back with app.state::<AppState>().
+const NO_KEY_MESSAGE: &str = "No API key. Set GEMINI_API_KEY once, then restart";
+
 struct AppState {
-    busy: AtomicBool,               // true while a request is running
-    gemini: Option<gemini::Gemini>, // None if no API key was found
+    busy: AtomicBool,
+    gemini: gemini::Gemini,
+    api_key: Mutex<Option<String>>, 
+    // Mutex = only one thread can use it at a time. Step 2.3 will change settings while running.
+    settings: Mutex<Settings>,
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let shortcuts = tauri_plugin_global_shortcut::Builder::new()
-        .with_shortcuts([config::HOTKEY])
-        .expect("HOTKEY in config.rs is not a valid shortcut")
-        .with_handler(|app, _shortcut, event| {
-            // Act on release, so you're not still holding the keys when we press Ctrl+C.
-            if event.state() == ShortcutState::Released {
-                on_hotkey(app);
-            }
-        })
-        .build();
-
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|_app, _args, _cwd| {})) // must be first
         .plugin(tauri_plugin_clipboard_manager::init())
-        .plugin(shortcuts)
+        // No hotkey here any more: it's registered in `setup`, after the settings load.
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .setup(|app| {
-            tray::create(app)?;
-
-            dotenv().ok();
-            let api_key = std::env::var("GEMINI_API_KEY")
-                .or_else(|_| std::env::var("GOOGLE_API_KEY"))
-                .ok()
-                .filter(|k| !k.trim().is_empty());
-
-            let gemini = match api_key {
-                Some(key) => Some(gemini::Gemini::new(key)?),
-                None => {
-                    tray::set_state(
-                        app.handle(),
-                        State::Error,
-                        "No API key. Set GEMINI_API_KEY, then restart",
-                    );
-                    None
-                }
+            // Broken settings file? Use defaults and show why in the tray.
+            let (settings, load_error) = match settings::load(app.handle()) {
+                Ok(s) => (s, None),
+                Err(e) => (Settings::default(), Some(e)),
             };
 
-            app.manage(AppState { busy: AtomicBool::new(false), gemini });
+            tray::create(app, &settings.hotkey)?;
+            let (api_key, key_error) = load_api_key();
+
+            let gemini = gemini::Gemini::new()?;
+
+            let hotkey_result = app
+                .global_shortcut()
+                .on_shortcut(settings.hotkey.as_str(), |app, _shortcut, event| {
+                    if event.state() == ShortcutState::Released {
+                        on_hotkey(app);
+                    }
+                });
+
+            // Show the most important problem, if any.
+            if let Some(e) = load_error {
+                tray::set_state(app.handle(), State::Error, &e);
+            } else if let Err(e) = hotkey_result {
+                let msg = format!("Hotkey \"{}\" didn't work: {e}", settings.hotkey);
+                tray::set_state(app.handle(), State::Error, &msg);   
+            } else if let Some(e) = key_error {
+                tray::set_state(app.handle(), State::Error, &e);
+            } else if api_key.is_none() {
+                tray::set_state(app.handle(), State::Error, NO_KEY_MESSAGE);
+            }
+            app.manage(AppState {
+                busy: AtomicBool::new(false),
+                gemini,
+                api_key:Mutex::new(api_key),
+                settings: Mutex::new(settings),
+            });
             Ok(())
         })
         .run(tauri::generate_context!())
         .expect("error while running Quick Answer");
 }
-
-// Must return quickly, so the real work runs on a new thread.
+/// Reads the key from Credential Manager. If none is saved yet but the old GEMINI_API_KEY
+/// environment variable exists, moves it into Credential Manager (one time only).
+/// Returns (the key, if any) and (an error message, if something went wrong).
+fn load_api_key() -> (Option<String>, Option<String>) {
+    match secrets::load_api_key() {
+        Ok(Some(key)) => (Some(key), None),
+        Ok(None) => {
+            let from_env = std::env::var("GEMINI_API_KEY")
+                .ok()
+                .map(|k| k.trim().to_string())
+                .filter(|k| !k.is_empty());
+            match &from_env {
+                Some(key) => match secrets::save_api_key(key) {
+                    Ok(()) => (from_env, None),
+                    Err(e) => (from_env, Some(e)), // works this run, but wasn't saved
+                },
+                None => (None, None),
+            }
+        }
+        Err(e) => (None, Some(e)),
+    }
+}
 fn on_hotkey(app: &AppHandle) {
     let state = app.state::<AppState>();
     if state.busy.swap(true, Ordering::SeqCst) {
-        return; // already working
+        return;
     }
 
     let app = app.clone();
@@ -84,10 +115,9 @@ fn on_hotkey(app: &AppHandle) {
 
 fn answer_selection(app: &AppHandle) -> Result<(), String> {
     let state = app.state::<AppState>();
-    let gemini = state
-        .gemini
-        .as_ref()
-        .ok_or("No API key. Set GEMINI_API_KEY, then restart")?;
+    let api_key = state.api_key.lock().unwrap().clone().ok_or(NO_KEY_MESSAGE)?;
+    // Copy the settings and release the lock right away, so we don't hold it during the network call.
+    let settings = state.settings.lock().unwrap().clone();
 
     tray::set_state(app, State::Busy, "Reading selection...");
     let Some(text) = selection::grab_selection(app)? else {
@@ -96,7 +126,7 @@ fn answer_selection(app: &AppHandle) -> Result<(), String> {
     };
 
     tray::set_state(app, State::Busy, "Thinking...");
-    let answer = gemini.ask(&text)?;
+    let answer = state.gemini.ask(&settings, &api_key, &text)?;
 
     app.clipboard()
         .write_text(answer)

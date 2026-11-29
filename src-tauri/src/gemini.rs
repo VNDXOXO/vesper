@@ -1,39 +1,37 @@
-// Talks to Gemini over HTTPS (there's no official Rust SDK).
-// `Result<T, String>` = either success (T) or an error message.
-// `?` = "if this failed, return the error now; otherwise give me the value".
+// Talks to Gemini over HTTPS. Settings and the key are passed in on every call,
+// so later steps can change them without restarting the app.
 
 use std::time::Duration;
 
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use crate::config;
+use crate::settings::Settings;
 
 const API_BASE: &str = "https://generativelanguage.googleapis.com/v1beta/models";
 
 pub struct Gemini {
     http: reqwest::blocking::Client,
-    api_key: String,
 }
 
 impl Gemini {
-    pub fn new(api_key: String) -> Result<Self, String> {
+    pub fn new() -> Result<Self, String> {
         let http = reqwest::blocking::Client::builder()
-            .timeout(Duration::from_secs(config::TIMEOUT_SECS))
             .build()
             .map_err(|e| format!("Couldn't create HTTP client: {e}"))?;
-        Ok(Self { http, api_key })
+        Ok(Self { http })
     }
 
     /// Waits for the answer, so only call this from a background thread.
-    pub fn ask(&self, question: &str) -> Result<String, String> {
-        let url = format!("{API_BASE}/{}:generateContent", config::MODEL);
+    pub fn ask(&self, settings: &Settings, api_key: &str, question: &str) -> Result<String, String> {
+        let url = format!("{API_BASE}/{}:generateContent", settings.model);
 
         let response = self
             .http
             .post(&url)
-            .header("x-goog-api-key", &self.api_key)
-            .json(&build_request(question))
+            .header("x-goog-api-key", api_key)
+            .timeout(Duration::from_secs(settings.timeout_secs))
+            .json(&build_request(settings, question))
             .send()
             .map_err(|e| {
                 if e.is_timeout() {
@@ -57,17 +55,17 @@ impl Gemini {
     }
 }
 
-fn build_request(question: &str) -> Value {
-    // Count characters, not bytes, so we never cut a letter in half.
-    let question: String = question.chars().take(config::MAX_INPUT_CHARS).collect();
+fn build_request(settings: &Settings, question: &str) -> Value {
+    let question: String = question.chars().take(settings.max_input_chars).collect();
 
-    let mut generation_config = json!({ "maxOutputTokens": config::MAX_OUTPUT_TOKENS });
-    if !config::THINKING_LEVEL.is_empty() {
-        generation_config["thinkingConfig"] = json!({ "thinkingLevel": config::THINKING_LEVEL });
+    let mut generation_config = json!({ "maxOutputTokens": settings.max_output_tokens });
+    let thinking = settings.thinking_level.trim().to_uppercase(); // "low" works too
+    if !thinking.is_empty() {
+        generation_config["thinkingConfig"] = json!({ "thinkingLevel": thinking });
     }
 
     json!({
-        "systemInstruction": { "parts": [{ "text": config::SYSTEM_PROMPT }] },
+        "systemInstruction": { "parts": [{ "text": settings.system_prompt }] },
         "contents": [{ "role": "user", "parts": [{ "text": question }] }],
         "generationConfig": generation_config,
     })
