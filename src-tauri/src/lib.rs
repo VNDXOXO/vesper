@@ -3,6 +3,8 @@ mod gemini;
 mod selection;
 mod tray;
 
+use dotenvy::dotenv;
+use std::env;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::Duration;
@@ -39,6 +41,7 @@ pub fn run() {
         .setup(|app| {
             tray::create(app)?;
 
+            dotenv().ok();
             let api_key = std::env::var("GEMINI_API_KEY")
                 .or_else(|_| std::env::var("GOOGLE_API_KEY"))
                 .ok()
