@@ -39,6 +39,32 @@ do the most helpful obvious thing (explain it, fix it, or summarize it)."
         }
     }
 }
+impl Settings {
+    /// Cleans up the values (trims spaces, uppercases the thinking level) and checks them.
+    /// Returns the cleaned settings, or a message explaining what's wrong.
+    pub fn validated(mut self) -> Result<Self, String> {
+        self.hotkey = self.hotkey.trim().to_string();
+        self.model = self.model.trim().to_string();
+        self.thinking_level = self.thinking_level.trim().to_uppercase();
+
+        if self.hotkey.is_empty() {
+            return Err("The hotkey can't be empty".into());
+        }
+        if self.model.is_empty() {
+            return Err("The model can't be empty".into());
+        }
+        if !["", "MINIMAL", "LOW", "MEDIUM", "HIGH"].contains(&self.thinking_level.as_str()) {
+            return Err("Thinking level must be MINIMAL, LOW, MEDIUM, HIGH or empty".into());
+        }
+        if self.system_prompt.trim().is_empty() {
+            return Err("The prompt can't be empty".into());
+        }
+        if self.max_output_tokens == 0 || self.max_input_chars == 0 || self.timeout_secs == 0 {
+            return Err("Token limit, input limit and timeout must be greater than 0".into());
+        }
+        Ok(self)
+    }
+}
 
 /// Where the settings file lives.
 pub fn settings_path(app: &AppHandle) -> Result<PathBuf, String> {

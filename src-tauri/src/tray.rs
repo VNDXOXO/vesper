@@ -1,7 +1,7 @@
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::{App, AppHandle};
+use tauri::{App, AppHandle, Manager, Wry};
 
 const TRAY_ID: &str = "main-tray";
 
@@ -32,22 +32,46 @@ pub fn create(app: &App, hotkey: &str) -> tauri::Result<()> {
         false,
         None::<&str>,
     )?;
-    let open_settings = MenuItem::with_id(app, "settings", "Open settings file", true, None::<&str>)?;
+    let settings = MenuItem::with_id(app, "settings", "Settings...", true, None::<&str>)?;
+    let open_file = MenuItem::with_id(app, "settings_file", "Open settings file", true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&hotkey_label, &open_settings, &separator, &quit])?;
+    let menu = Menu::with_items(app, &[&hotkey_label, &settings, &open_file, &separator, &quit])?;
 
     TrayIconBuilder::with_id(TRAY_ID)
         .icon(icon(State::Idle))
         .tooltip("Vesper - idle")
         .menu(&menu)
         .on_menu_event(|app, event| match event.id().as_ref() {
-            "settings" => open_settings_file(app),
+            "settings" => show_settings_window(app),
+            "settings_file" => open_settings_file(app),
             "quit" => app.exit(0),
-            _ => {} // any other item: do nothing
+            _ => {}
         })
         .build(app)?;
+
+    // Keep the hotkey menu item so we can change its text when the hotkey changes.
+    app.manage(HotkeyLabel(hotkey_label));
     Ok(())
+}
+
+/// Wrapper so Tauri can store the menu item for us (app.manage needs a unique type).
+struct HotkeyLabel(MenuItem<Wry>);
+
+/// Updates the "Hotkey: ..." line in the tray menu.
+pub fn set_hotkey_label(app: &AppHandle, hotkey: &str) {
+    if let Some(label) = app.try_state::<HotkeyLabel>() {
+        let _ = label.0.set_text(format!("Hotkey: {hotkey}"));
+    }
+}
+
+/// Shows the settings window (created hidden at startup) and brings it to the front.
+pub fn show_settings_window(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+    }
 }
 
 pub fn set_state(app: &AppHandle, state: State, message: &str) {
