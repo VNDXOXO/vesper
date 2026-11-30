@@ -77,7 +77,8 @@ pub fn run() {
             get_settings,
             save_settings,
             has_api_key,
-            save_api_key
+            save_api_key,
+            get_masked_api_key
         ])
         .run(tauri::generate_context!())
         .expect("error while running Quick Answer");
@@ -157,6 +158,23 @@ fn save_api_key(
     *state.api_key.lock().unwrap() = Some(key);
     tray::set_state(&app, State::Idle, "");
     Ok(())
+}
+#[tauri::command]
+fn get_masked_api_key(state: tauri::State<'_, AppState>) -> String {
+    let guard = state.api_key.lock().unwrap();
+    let Some(key) = guard.as_deref() else {
+        return String::new();
+    };
+
+    let chars: Vec<char> = key.chars().collect();
+    if chars.len() <= 8 {
+        return "•".repeat(chars.len());
+    }
+
+    let prefix: String = chars[..4].iter().collect();
+    let suffix: String = chars[chars.len() - 4..].iter().collect();
+    let bullets = "•".repeat((chars.len() - 8).min(12));
+    format!("{prefix}{bullets}{suffix}")
 }
 
 // ---------------------------------------------------------------- startup helpers
