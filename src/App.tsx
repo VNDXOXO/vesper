@@ -3,7 +3,7 @@ import { getAutostart, getMaskedApi, getSettings, hasApiKey, saveApiKey, saveSet
 import HotkeyInput from "./HotKeyInput";
 import ThinkingLevelSelector from "./ThinkingLevelSelector";
 import "./App.css";
-import {CheckShield} from '@boxicons/react';
+import {CheckShield,Terminal} from '@boxicons/react';
 
 const MODELS = [
   { id: "gemini-3.6-flash", label: "Gemini 3.6 Flash" },
@@ -196,62 +196,61 @@ export default function App() {
             />
           </button>
         </section>
-      </div>
-      
-        
-      <details className="group rounded-none border border-[var(--color-border-subtle)] bg-[var(--color-surface-container-low)] px-4 py-3">
-        <summary className="cursor-pointer select-none text-sm font-medium text-[var(--color-on-surface-variant)] transition-colors hover:text-[var(--color-on-surface)]">
-          Advanced
-        </summary>
-        <div className="mt-3 flex flex-col gap-4 border-[var(--color-border-subtle)] pt-3">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <details className="group col-span-2 rounded-none border border-[var(--color-border-subtle)] bg-[var(--color-surface-container-low)] px-4 py-3">
+          <summary className="flex cursor-pointer list-none items-center gap-2 select-none text-sm font-medium text-[var(--color-on-surface-variant)] transition-colors hover:text-[var(--color-on-surface)] [&::-webkit-details-marker]:hidden">
+            <Terminal className="h-4 w-4 shrink-0" />
+            Advanced
+          </summary>
+          <div className="mt-3 flex flex-col gap-4 border-[var(--color-border-subtle)] pt-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <section className={sectionClass}>
+                <label htmlFor="tokens" className={labelClass}>Max answer tokens</label>
+                <input
+                  id="tokens"
+                  type="number"
+                  min={1}
+                  className={controlClass}
+                  value={form.maxOutputTokens}
+                  onChange={(e) => update("maxOutputTokens", Number(e.target.value))}
+                />
+              </section>
+              <section className={sectionClass}>
+                <label htmlFor="chars" className={labelClass}>Max selection length</label>
+                <input
+                  id="chars"
+                  type="number"
+                  min={1}
+                  className={controlClass}
+                  value={form.maxInputChars}
+                  onChange={(e) => update("maxInputChars", Number(e.target.value))}
+                />
+              </section>
+              <section className={sectionClass}>
+                <label htmlFor="timeout" className={labelClass}>Timeout (seconds)</label>
+                <input
+                  id="timeout"
+                  type="number"
+                  min={1}
+                  className={controlClass}
+                  value={form.timeoutSecs}
+                  onChange={(e) => update("timeoutSecs", Number(e.target.value))}
+                />
+              </section>
+            </div>
+
             <section className={sectionClass}>
-              <label htmlFor="tokens" className={labelClass}>Max answer tokens</label>
-              <input
-                id="tokens"
-                type="number"
-                min={1}
-                className={controlClass}
-                value={form.maxOutputTokens}
-                onChange={(e) => update("maxOutputTokens", Number(e.target.value))}
-              />
-            </section>
-            <section className={sectionClass}>
-              <label htmlFor="chars" className={labelClass}>Max selection length</label>
-              <input
-                id="chars"
-                type="number"
-                min={1}
-                className={controlClass}
-                value={form.maxInputChars}
-                onChange={(e) => update("maxInputChars", Number(e.target.value))}
-              />
-            </section>
-            <section className={sectionClass}>
-              <label htmlFor="timeout" className={labelClass}>Timeout (seconds)</label>
-              <input
-                id="timeout"
-                type="number"
-                min={1}
-                className={controlClass}
-                value={form.timeoutSecs}
-                onChange={(e) => update("timeoutSecs", Number(e.target.value))}
+              <label htmlFor="prompt" className={labelClass}>Instructions for the model</label>
+              <textarea
+                id="prompt"
+                rows={5}
+                className={`${controlClass} resize-y leading-relaxed`}
+                value={form.systemPrompt}
+                onChange={(e) => update("systemPrompt", e.target.value)}
               />
             </section>
           </div>
-
-          <section className={sectionClass}>
-            <label htmlFor="prompt" className={labelClass}>Instructions for the model</label>
-            <textarea
-              id="prompt"
-              rows={5}
-              className={`${controlClass} resize-y leading-relaxed`}
-              value={form.systemPrompt}
-              onChange={(e) => update("systemPrompt", e.target.value)}
-            />
-          </section>
-        </div>
-      </details>
+        </details>
+      </div>
 
       <footer className="mt-auto flex items-center justify-between gap-4 border-t border-[var(--color-border-subtle)] pt-4">
         <div className="min-h-6">
@@ -268,7 +267,8 @@ export default function App() {
           )}
         </div>
         <button
-          className="inline-flex cursor-pointer items-center justify-center rounded-none border border-white/10 bg-[var(--color-primary-container)] px-5 py-2.5 text-sm font-medium text-[var(--color-on-primary-container)] shadow-[var(--shadow-glow-indigo)] transition-all hover:bg-[#4f46e5] disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none"
+          type="button"
+          className="inline-flex cursor-pointer items-center justify-center rounded-none border border-[var(--color-primary-container)] bg-[var(--color-primary-container)] px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-[var(--color-surface)] transition-all hover:border-[#818cf8] hover:bg-[#818cf8] focus:outline-none focus:ring-1 focus:ring-[#818cf8] disabled:translate-y-0 disabled:cursor-not-allowed disabled:border-[var(--color-border-glass)] disabled:bg-[var(--color-surface-container-high)] disabled:text-[var(--color-on-surface-subtle)]"
           disabled={!hasChanges || saving}
           onClick={onSave}
         >
