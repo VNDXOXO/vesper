@@ -118,7 +118,7 @@ export default function App() {
         <span className="tracking-wider text-[var(--color-success)]">// settings</span>
         <h1 className="text-5xl font-semibold tracking-tight text-[var(--color-on-surface)]">Vesper<span className="text-[var(--color-success)]">.</span></h1>
         <p className="text-sm text-[var(--color-on-surface-variant)]">
-          Select text anywhere, press your hotkey, paste the answer.
+          Select it. Vesper it.
         </p>
       </header>
       <div className="grid grid-cols-2 gap-2">
