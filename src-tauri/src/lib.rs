@@ -80,6 +80,7 @@ pub fn run() {
             save_settings,
             has_api_key,
             save_api_key,
+            delete_api_key,
             get_masked_api_key,
             get_autostart,
             set_autostart,
@@ -162,6 +163,14 @@ fn save_api_key(
     secrets::save_api_key(&key)?;
     *state.api_key.lock().unwrap() = Some(key);
     tray::set_state(&app, State::Idle, "");
+    Ok(())
+}
+
+#[tauri::command]
+fn delete_api_key(app: AppHandle, state: tauri::State<'_, AppState>) -> Result<(), String> {
+    secrets::delete_api_key()?;
+    *state.api_key.lock().unwrap() = None;
+    tray::set_state(&app, State::Error, NO_KEY_MESSAGE);
     Ok(())
 }
 #[tauri::command]

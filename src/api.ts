@@ -15,6 +15,7 @@ export const getSettings = () => invoke<Settings>("get_settings");
 export const saveSettings = (newSettings: Settings) => invoke<void>("save_settings", { newSettings });
 export const hasApiKey = () => invoke<boolean>("has_api_key");
 export const saveApiKey = (key: string) => invoke<void>("save_api_key", { key });
+export const deleteApiKey = () => invoke<void>("delete_api_key");
 export const getMaskedApi = () => invoke<string>("get_masked_api_key");
 export const setHotkeyRecording = (recording: boolean) =>
   invoke<void>("set_hotkey_recording", { recording });

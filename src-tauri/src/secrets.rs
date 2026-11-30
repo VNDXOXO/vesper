@@ -24,3 +24,10 @@ pub fn save_api_key(key: &str) -> Result<(), String> {
         .set_password(key.trim())
         .map_err(|e| format!("Couldn't save the API key: {e}"))
 }
+
+pub fn delete_api_key() -> Result<(), String> {
+    match entry()?.delete_credential() {
+        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Err(e) => Err(format!("Couldn't delete the API key: {e}")),
+    }
+}

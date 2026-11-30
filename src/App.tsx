@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getAutostart, getMaskedApi, getSettings, hasApiKey, saveApiKey, saveSettings, setAutostart, type Settings } from "./api";
+import { deleteApiKey, getAutostart, getMaskedApi, getSettings, hasApiKey, saveApiKey, saveSettings, setAutostart, type Settings } from "./api";
 import HotkeyInput from "./HotKeyInput";
 import ThinkingLevelSelector from "./ThinkingLevelSelector";
 import "./App.css";
@@ -96,6 +96,22 @@ export default function App() {
     }
   }
 
+  async function onDeleteApiKey() {
+    setSaving(true);
+    setStatus(null);
+    try {
+      await deleteApiKey();
+      setKeySaved(false);
+      setMaskedKey("");
+      setNewKey("");
+      setStatus({ kind: "ok", text: "API key removed." });
+    } catch (e) {
+      setStatus({ kind: "error", text: String(e) });
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
     <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 px-6 py-8">
       <header className="space-y-1 pb-2">
@@ -115,7 +131,19 @@ export default function App() {
         />
         </section>
         <section className={`${sectionClass} bg-[var(--color-surface-container-low)] p-5 border border-[var(--color-border-subtle)]`}>
-          <label htmlFor="key" className={labelClass}>Gemini API key</label>
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor="key" className={labelClass}>Gemini API key</label>
+            {keySaved && (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={onDeleteApiKey}
+                className="cursor-pointer font-mono text-[11px] uppercase tracking-wider text-[var(--color-error)]/80 transition-colors hover:text-[var(--color-error)] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Remove
+              </button>
+            )}
+          </div>
           <input
             id="key"
             type="password"
