@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getSettings, hasApiKey, saveApiKey, saveSettings, getMaskedApi, type Settings } from "./api";
+import { getAutostart, getMaskedApi, getSettings, hasApiKey, saveApiKey, saveSettings, setAutostart, type Settings } from "./api";
 import HotkeyInput from "./HotKeyInput";
 import ThinkingLevelSelector from "./ThinkingLevelSelector";
 import "./App.css";
@@ -20,14 +20,16 @@ export default function App() {
   const [newKey, setNewKey] = useState("");
   const [status, setStatus] = useState<Status>(null);
   const [saving, setSaving] = useState(false);
+  const [autostart, setAutostartState] = useState(false);
 
   useEffect(() => {
-    Promise.all([getSettings(), hasApiKey(), getMaskedApi()])
-      .then(([settings, hasKey, masked]) => {
+    Promise.all([getSettings(), hasApiKey(), getMaskedApi(),getAutostart()])
+      .then(([settings, hasKey, masked,startsWithWindows]) => {
         setSaved(settings);
         setForm(settings);
         setKeySaved(hasKey);
         setMaskedKey(masked);
+        setAutostartState(startsWithWindows);
       })
       .catch((e) => setStatus({ kind: "error", text: String(e) }));
   }, []);
@@ -59,6 +61,18 @@ export default function App() {
   const hasChanges = JSON.stringify(form) !== JSON.stringify(saved) || newKey.trim() !== "";
   const isCustomModel = !MODELS.some((m) => m.id === form.model);
   
+    // Applies right away. It isn't part of settings.json, so no Save needed.
+  async function onToggleAutostart(enabled: boolean) {
+    setStatus(null);
+    try {
+      await setAutostart(enabled);
+      setAutostartState(enabled);
+      setStatus({ kind: "ok", text: enabled ? "Will start with Windows." : "Won't start with Windows." });
+    } catch (e) {
+      setStatus({ kind: "error", text: String(e) });
+    }
+  }
+
   async function onSave() {
     if (!form) return;
     setSaving(true);
@@ -84,18 +98,23 @@ export default function App() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 px-6 py-8">
-      <header className="space-y-1 border-b border-[var(--color-border-subtle)] pb-4">
+      <header className="space-y-1 pb-2">
+        <span className="tracking-wider text-[var(--color-success)]">// settings</span>
         <h1 className="text-5xl font-semibold tracking-tight text-[var(--color-on-surface)]">Vesper<span className="text-[var(--color-success)]">.</span></h1>
         <p className="text-sm text-[var(--color-on-surface-variant)]">
           Select text anywhere, press your hotkey, paste the answer.
         </p>
       </header>
-      <div className="grid grid-cols-2 gap-1.5">
-        <section className={`${sectionClass} bg-[var(--color-surface-container-low)] p-5`}>
+      <div className="grid grid-cols-2 gap-2">
+        <section className={`${sectionClass} bg-[var(--color-surface-container-low)] p-5 border border-[var(--color-border-subtle)]`}>
         <label className={labelClass}>Hotkey</label>
-        <HotkeyInput value={form.hotkey} onChange={(h) => update("hotkey", h)} />
+        <HotkeyInput
+          value={form.hotkey}
+          fallbackValue={saved.hotkey}
+          onChange={(h) => update("hotkey", h)}
+        />
         </section>
-        <section className={`${sectionClass} bg-[var(--color-surface-container-low)] p-5`}>
+        <section className={`${sectionClass} bg-[var(--color-surface-container-low)] p-5 border border-[var(--color-border-subtle)]`}>
           <label htmlFor="key" className={labelClass}>Gemini API key</label>
           <input
             id="key"
@@ -120,7 +139,7 @@ export default function App() {
         
         
           
-        <section className={`${sectionClass} bg-[var(--color-surface-container-low)] p-5`}>
+        <section className={`${sectionClass} bg-[var(--color-surface-container-low)] p-5 border border-[var(--color-border-subtle)]`}>
           <label htmlFor="model" className={labelClass}>Model</label>
           <select
             id="model"
@@ -143,15 +162,43 @@ export default function App() {
           )}
         </section>
 
-        <section className={`${sectionClass} bg-[var(--color-surface-container-low)] p-5`}>
+        <section className={`${sectionClass} bg-[var(--color-surface-container-low)] p-5 border border-[var(--color-border-subtle)]`}>
           <ThinkingLevelSelector
             value={form.thinkingLevel}
             onChange={(level) => update("thinkingLevel", level)}
           />
         </section>
+        <section className="flex items-center justify-between gap-4 border border-[var(--color-border-subtle)] bg-[var(--color-surface-container-low)] p-5">
+          <div className="flex flex-col gap-1">
+            <span className={labelClass}>Launch at startup</span>
+            {/* <span className="font-mono text-xs text-[var(--color-on-surface-subtle)]">
+              {autostart ? "ENABLED" : "DISABLED"}
+            </span> */}
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={autostart}
+            aria-label="Launch at startup"
+            onClick={() => onToggleAutostart(!autostart)}
+            className={`relative inline-flex h-7 w-13 shrink-0 cursor-pointer items-center rounded-none border p-1 transition-colors focus:outline-none focus:ring-1 focus:ring-[var(--color-primary-container)] ${
+              autostart
+                ? "border-[var(--color-quaternary)]/60 bg-[var(--color-quaternary)]/20"
+                : "border-[var(--color-border-glass)] bg-[var(--color-surface-container-lowest)] hover:border-[var(--color-outline)]/50"
+            }`}
+          >
+            <span
+              className={`h-4 w-4 rounded-none transition-transform duration-150 ${
+                autostart
+                  ? "translate-x-6 bg-[var(--color-quaternary)]"
+                  : "translate-x-0 bg-[var(--color-on-surface-subtle)]"
+              }`}
+            />
+          </button>
+        </section>
       </div>
       
-
+        
       <details className="group rounded-none border border-[var(--color-border-subtle)] bg-[var(--color-surface-container-low)] px-4 py-3">
         <summary className="cursor-pointer select-none text-sm font-medium text-[var(--color-on-surface-variant)] transition-colors hover:text-[var(--color-on-surface)]">
           Advanced

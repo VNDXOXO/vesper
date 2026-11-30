@@ -12,6 +12,7 @@ use std::time::Duration;
 use tauri::{AppHandle, Manager, WindowEvent};
 use tauri_plugin_clipboard_manager::ClipboardExt;
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
+use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 
 use settings::Settings;
 use tray::State;
@@ -34,6 +35,7 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
         .setup(|app| {
             let (settings, load_error) = match settings::load(app.handle()) {
                 Ok(s) => (s, None),
@@ -78,7 +80,10 @@ pub fn run() {
             save_settings,
             has_api_key,
             save_api_key,
-            get_masked_api_key
+            get_masked_api_key,
+            get_autostart,
+            set_autostart,
+            set_hotkey_recording
         ])
         .run(tauri::generate_context!())
         .expect("error while running Quick Answer");
@@ -175,6 +180,37 @@ fn get_masked_api_key(state: tauri::State<'_, AppState>) -> String {
     let suffix: String = chars[chars.len() - 4..].iter().collect();
     let bullets = "•".repeat((chars.len() - 8).min(12));
     format!("{prefix}{bullets}{suffix}")
+}
+
+#[tauri::command]
+fn set_hotkey_recording(
+    app: AppHandle,
+    state: tauri::State<'_, AppState>,
+    recording: bool,
+) -> Result<(), String> {
+    let hotkey = state.settings.lock().unwrap().hotkey.clone();
+    let _ = app.global_shortcut().unregister(hotkey.as_str());
+    if !recording {
+        register_hotkey(&app, &hotkey)?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn get_autostart(app: AppHandle) -> Result<bool, String> {
+    app.autolaunch().is_enabled().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn set_autostart(app: AppHandle, enabled: bool) -> Result<(), String> {
+    // A dev build needs `npm run tauri dev` running, so starting it at login would
+    // give you a blank settings window. Only allow it in the installed app.
+    if cfg!(debug_assertions) && enabled {
+        return Err("Start with Windows only works in the installed app (npm run tauri build)".into());
+    }
+    let autostart = app.autolaunch();
+    let result = if enabled { autostart.enable() } else { autostart.disable() };
+    result.map_err(|e| format!("Couldn't change the start-up setting: {e}"))
 }
 
 // ---------------------------------------------------------------- startup helpers
